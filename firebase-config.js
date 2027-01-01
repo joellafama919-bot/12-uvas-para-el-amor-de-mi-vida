@@ -1,13 +1,11 @@
-// Pega aquí la configuración de tu aplicación web de Firebase.
-// Firebase Console > Project settings > General > Your apps > Web app.
+// Configuración de la aplicación web de Firebase
 export const firebaseConfig = {
-  apiKey: "PEGA_TU_API_KEY",
-  authDomain: "TU-PROYECTO.firebaseapp.com",
-  projectId: "TU-PROYECTO",
-  storageBucket: "TU-PROYECTO.firebasestorage.app",
-  messagingSenderId: "TU_MESSAGING_SENDER_ID",
-  appId: "TU_APP_ID"
+  apiKey: "AIzaSyDYeJ9kLh1mcHt9APz6mG-I6FXlRWlgudE",
+  authDomain: "uvas-para-mi-amor.firebaseapp.com",
+  projectId: "uvas-para-mi-amor",
+  storageBucket: "uvas-para-mi-amor.firebasestorage.app",
+  messagingSenderId: "500513108931",
+  appId: "1:500513108931:web:3a9bf3c2f74c79d8b24376"
 };
 
-// Debe coincidir con el correo de la cuenta que usarás para entrar al panel admin.
-export const ADMIN_EMAIL = "TU_CORREO_ADMIN";
+export const ADMIN_EMAIL = "joelcamam004@gmail.com";

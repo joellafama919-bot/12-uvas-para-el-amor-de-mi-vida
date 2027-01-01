@@ -1,16 +1,17 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
     function isAdmin() {
       return request.auth != null
-        && request.auth.token.email == "TU_CORREO_ADMIN";
+        && request.auth.token.email == 'joelcamam004@gmail.com';
     }
 
     match /participants/{uid}/wishes/{wishId} {
-      // Lizyn (sesión anónima) puede guardar cada uva una sola vez.
+      // Lizyn guarda cada uva una sola vez desde su sesión anónima.
       allow create: if request.auth != null
         && request.auth.uid == uid
-        && request.auth.token.firebase.sign_in_provider == "anonymous"
+        && request.auth.token.firebase.sign_in_provider == 'anonymous'
         && wishId.matches('^(1[0-2]|[1-9])$')
         && request.resource.data.keys().hasOnly(['number', 'text', 'createdAt'])
         && request.resource.data.number == int(wishId)
@@ -19,10 +20,11 @@ service cloud.firestore {
         && request.resource.data.text.size() <= 500
         && request.resource.data.createdAt == request.time;
 
-      // El dueño puede ver sus deseos; el administrador puede ver todos.
-      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      // El administrador puede leer todos; la sesión dueña puede leer los suyos.
+      allow read: if isAdmin()
+        || (request.auth != null && request.auth.uid == uid);
 
-      // No se permite modificar ni borrar deseos guardados.
+      // Los deseos guardados son permanentes.
       allow update, delete: if false;
     }
   }

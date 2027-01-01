@@ -11,7 +11,7 @@ Página estática para GitHub Pages con Firebase Authentication y Cloud Firestor
 4. En **Firestore Database**, crea una base de datos en modo producción.
 5. En **Authentication > Users**, crea tu usuario administrador con correo y contraseña.
 6. Copia exactamente ese correo en `ADMIN_EMAIL` dentro de `firebase-config.js`.
-7. En `firestore.rules`, reemplaza `TU_CORREO_ADMIN` por el mismo correo y publica las reglas.
+7. En `firestore.rules`, reemplaza `joelcamam004@gmail.com` por el mismo correo y publica las reglas.
 
 ## 2. Publicar los archivos en GitHub
 1. Crea un repositorio público, por ejemplo `12-uvas-lizyn`.
@@ -41,3 +41,13 @@ La página pública es `index.html`. Tu panel privado será:
 
 ## Nota sobre identidad del participante
 La página usa autenticación anónima persistente del navegador. Los deseos se agrupan bajo ese identificador. Si Lizyn borra los datos del navegador o cambia de navegador/dispositivo, Firebase puede crear otro identificador y verá un tablero nuevo. Para evitarlo al máximo, que complete las 12 uvas desde el mismo navegador y dispositivo.
+
+
+## Configuración ya incorporada
+La configuración web del proyecto `uvas-para-mi-amor` y el correo administrador
+`joelcamam004@gmail.com` ya están incorporados en `firebase-config.js`.
+Las reglas de `firestore.rules` corresponden a la ruta real usada por `app.js`:
+`participants/{uid}/wishes/{wishId}`.
+
+Importante: crea el usuario administrador en Firebase Authentication > Users
+con ese correo y una contraseña que solo tú conozcas. No compartas esa contraseña.
