@@ -32,7 +32,7 @@ function render(){
     button.className = `grape-button${done ? " done" : ""}`;
     button.type = "button";
     button.setAttribute("aria-label", done ? `Uva ${n}, deseo guardado` : `Abrir uva ${n}`);
-    button.innerHTML = `<span class="grape-visual"><span class="grape-stem"></span><span class="grape-leaf"></span>${Array.from({length:7},()=>'<span class="grape-ball"></span>').join("")}<span class="grape-number">${n}</span></span><span class="grape-label">${done ? "Deseo guardado ♡" : `Uva ${n}`}</span>`;
+    button.innerHTML = `<span class="single-grape-wrap"><span class="single-grape-leaf"></span><span class="single-grape"></span><span class="grape-number">${n}</span></span><span class="grape-label">${done ? "Deseo guardado ♡" : "Toca para pedir"}</span>`;
     if(!done) button.addEventListener("click",()=>openWish(n));
     grid.append(button);
   }
