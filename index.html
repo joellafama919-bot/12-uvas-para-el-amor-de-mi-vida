@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#123b2b">
+  <title>12 uvas para Lizyn 💚</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="page-shell">
+    <header class="hero">
+      <div class="eyebrow">UN PEQUEÑO RITUAL PARA EMPEZAR BONITO</div>
+      <h1>12 uvas,<br><em>12 deseos</em></h1>
+      <p class="intro">Lizyn, cada uva guarda un deseo que solo tú puedes escribir. Tómate tu tiempo y pide algo bonito para este nuevo año. 💚</p>
+      <div class="vine" aria-hidden="true">✦　🍃　✦　🍃　✦</div>
+    </header>
+
+    <section class="progress-card" aria-live="polite">
+      <div class="progress-top"><span>Tus deseos</span><strong id="progress-label">0 de 12</strong></div>
+      <div class="progress-track"><div id="progress-fill"></div></div>
+      <p id="progress-note">Toca una uva para comenzar.</p>
+    </section>
+
+    <section class="grape-area" aria-label="Las doce uvas">
+      <div id="grape-grid" class="grape-grid"></div>
+    </section>
+
+    <footer>Hecho con cariño, especialmente para ti. <span>💚</span></footer>
+  </main>
+
+  <div id="wish-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-backdrop" data-close="true"></div>
+    <section class="modal-card">
+      <button class="close-button" id="close-modal" aria-label="Cerrar">×</button>
+      <div class="modal-grape" id="modal-grape">🍃🍏</div>
+      <p class="eyebrow">UVA <span id="modal-number">1</span> DE 12</p>
+      <h2 id="modal-title">Un deseo para este año</h2>
+      <p class="modal-copy">¿Qué te gustaría pedirle al universo? Puede ser un deseo para ti, para alguien que quieres o para nosotros.</p>
+      <label class="sr-only" for="wish-input">Escribe tu deseo</label>
+      <textarea id="wish-input" maxlength="500" placeholder="Mi deseo es..." rows="4"></textarea>
+      <div class="modal-actions">
+        <span id="char-count">0/500</span>
+        <button id="save-wish" class="primary-button">Guardar y comer la uva ✨</button>
+      </div>
+      <p class="privacy-note">Cuando guardes tu deseo, quedará registrado y no podrás editarlo.</p>
+    </section>
+  </div>
+
+  <div id="final-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="final-title">
+    <div class="modal-backdrop"></div>
+    <section class="modal-card final-card">
+      <div class="final-sparkle">✧ ✦ ✧</div>
+      <div class="modal-grape">💚</div>
+      <h2 id="final-title">Tus 12 deseos ya están en el universo</h2>
+      <p>Que este año te acerque a todo eso bonito que escribiste. Gracias por compartir tus deseos. Hay alguien que espera que se cumplan tanto como tú.</p>
+      <button class="primary-button" id="finish-button">Cerrar con una sonrisa</button>
+    </section>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
