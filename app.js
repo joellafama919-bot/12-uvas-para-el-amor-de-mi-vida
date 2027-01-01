@@ -1,3 +1,25 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+
+import {
+  getAuth,
+  signInAnonymously
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+import {
+  getFirestore,
+  collection,
+  doc,
+  getDocs,
+  setDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+import { firebaseConfig } from "./firebase-config.js";
+
+// CONEXIÓN CON FIREBASE
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 
 const grapeGrid = document.getElementById("grape-grid");
 const wishModal = document.getElementById("wish-modal");
@@ -9,10 +31,9 @@ const progressFill = document.getElementById("progress-fill");
 const progressNote = document.getElementById("progress-note");
 
 let selectedGrape = null;
-
-const wishes = JSON.parse(
-  localStorage.getItem("risita-deseos") || "{}"
-);
+let currentUser = null;
+let wishes = {};
+let saving = false;
 
 const prompts = [
   "¿Qué sueño quieres cumplir este año?",
@@ -29,13 +50,23 @@ const prompts = [
   "¿Cómo imaginas tu año perfecto?"
 ];
 
-function saveWishes() {
-  localStorage.setItem(
-    "risita-deseos",
-    JSON.stringify(wishes)
+// CARGAR LOS DESEOS DESDE FIREBASE
+async function loadWishes() {
+  const snapshot = await getDocs(
+    collection(db, "participants", currentUser.uid, "wishes")
   );
+
+  wishes = {};
+
+  snapshot.forEach(item => {
+    const data = item.data();
+    wishes[data.number] = data.text;
+  });
+
+  createGrapes();
 }
 
+// CREAR LAS 12 UVAS
 function createGrapes() {
   grapeGrid.innerHTML = "";
 
@@ -45,7 +76,9 @@ function createGrapes() {
     button.className = "grape-button";
     button.type = "button";
 
-    if (wishes[i]) button.classList.add("done");
+    if (wishes[i]) {
+      button.classList.add("done");
+    }
 
     button.innerHTML = `
       <span class="single-grape-wrap">
@@ -66,6 +99,7 @@ function createGrapes() {
   updateProgress();
 }
 
+// ABRIR UNA UVA
 function openGrape(number) {
   selectedGrape = number;
 
@@ -78,10 +112,13 @@ function openGrape(number) {
       ? "Tu deseo especial 💚"
       : prompts[number - 1];
 
-  document.getElementById("save-wish").textContent =
-    wishes[number]
-      ? "Deseo guardado ♡"
-      : "Guardar mi deseo ♡";
+  const saveButton = document.getElementById("save-wish");
+
+  saveButton.textContent = wishes[number]
+    ? "Deseo guardado ♡"
+    : "Guardar mi deseo ♡";
+
+  saveButton.disabled = !!wishes[number];
 
   document.getElementById("char-count").textContent =
     wishInput.value.length + "/500";
@@ -89,7 +126,8 @@ function openGrape(number) {
   wishModal.classList.remove("hidden");
 }
 
-document.getElementById("save-wish").addEventListener("click", () => {
+// GUARDAR EN FIREBASE Y MORDER LA UVA
+document.getElementById("save-wish").addEventListener("click", async () => {
   const value = wishInput.value.trim();
 
   if (!value) {
@@ -97,26 +135,65 @@ document.getElementById("save-wish").addEventListener("click", () => {
     return;
   }
 
-  if (wishes[selectedGrape]) return;
+  if (value.length > 500 || saving || wishes[selectedGrape]) return;
 
-  wishes[selectedGrape] = value;
+  saving = true;
 
-  saveWishes();
+  const button = document.getElementById("save-wish");
+  button.disabled = true;
+  button.textContent = "Guardando tu deseo... 💚";
 
-  wishModal.classList.add("hidden");
+  try {
+    const number = selectedGrape;
 
-  createGrapes();
+    await setDoc(
+      doc(
+        db,
+        "participants",
+        currentUser.uid,
+        "wishes",
+        String(number)
+      ),
+      {
+        number: number,
+        text: value,
+        createdAt: serverTimestamp()
+      }
+    );
 
-  if (Object.keys(wishes).length === 12) {
-    document.getElementById("final-modal").classList.remove("hidden");
+    wishes[number] = value;
+
+    // CERRAR Y ACTUALIZAR LA UVA
+    wishModal.classList.add("hidden");
+    createGrapes();
+
+    // MENSAJE FINAL
+    if (Object.keys(wishes).length === 12) {
+      document.getElementById("final-modal").classList.remove("hidden");
+    }
+
+  } catch (error) {
+    console.error("Error guardando deseo:", error);
+
+    alert(
+      "No pudimos guardar tu deseo. Comprueba tu conexión e inténtalo nuevamente. 💚"
+    );
+
+    button.disabled = false;
+    button.textContent = "Intentar nuevamente ♡";
+
+  } finally {
+    saving = false;
   }
 });
 
+// CONTADOR DE CARACTERES
 wishInput.addEventListener("input", () => {
   document.getElementById("char-count").textContent =
     wishInput.value.length + "/500";
 });
 
+// PROGRESO
 function updateProgress() {
   const count = Object.keys(wishes).length;
 
@@ -129,6 +206,7 @@ function updateProgress() {
       : `Ya has descubierto ${count} de 12 deseos.`;
 }
 
+// MOSTRAR LOS DESEOS
 document.getElementById("view-wishes").addEventListener("click", () => {
   const container = document.getElementById("wishes-list");
 
@@ -158,6 +236,7 @@ document.getElementById("view-wishes").addEventListener("click", () => {
   listModal.classList.remove("hidden");
 });
 
+// CERRAR VENTANAS
 document.getElementById("close-modal").onclick = () =>
   wishModal.classList.add("hidden");
 
@@ -179,7 +258,7 @@ document.querySelectorAll("[data-close-list]").forEach(element => {
 document.getElementById("finish-button").onclick = () =>
   document.getElementById("final-modal").classList.add("hidden");
 
-// Descripción romántica de ella al tocar su retrato.
+// RETRATO INTERACTIVO
 const portrait = document.querySelector(".portrait-wrap");
 
 portrait.style.cursor = "pointer";
@@ -190,6 +269,7 @@ function showPortraitMessage() {
   const modal = document.createElement("div");
 
   modal.className = "modal";
+
   modal.innerHTML = `
     <div class="modal-backdrop"></div>
     <section class="modal-card">
@@ -218,7 +298,6 @@ function showPortraitMessage() {
   document.body.appendChild(modal);
 
   modal.querySelector(".close-button").onclick = () => modal.remove();
-
   modal.querySelector(".modal-backdrop").onclick = () => modal.remove();
 }
 
@@ -231,4 +310,20 @@ portrait.addEventListener("keydown", event => {
   }
 });
 
-createGrapes();
+// INICIAR LA EXPERIENCIA
+async function startApp() {
+  try {
+    const credential = await signInAnonymously(auth);
+    currentUser = credential.user;
+
+    await loadWishes();
+
+  } catch (error) {
+    console.error("Error iniciando Firebase:", error);
+
+    progressNote.textContent =
+      "No se pudo conectar. Comprueba Firebase e inténtalo de nuevo.";
+  }
+}
+
+startApp();
