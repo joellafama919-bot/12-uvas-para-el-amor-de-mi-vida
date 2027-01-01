@@ -1,94 +1,234 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, doc, getDocs, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "./firebase-config.js";
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-const grid = document.querySelector("#grape-grid");
-const modal = document.querySelector("#wish-modal");
-const input = document.querySelector("#wish-input");
-const saveButton = document.querySelector("#save-wish");
-const count = document.querySelector("#char-count");
-let currentNumber = null;
-let uid = null;
-let wishes = new Map();
+const grapeGrid = document.getElementById("grape-grid");
+const wishModal = document.getElementById("wish-modal");
+const listModal = document.getElementById("list-modal");
+
+const wishInput = document.getElementById("wish-input");
+const progressLabel = document.getElementById("progress-label");
+const progressFill = document.getElementById("progress-fill");
+const progressNote = document.getElementById("progress-note");
+
+let selectedGrape = null;
+
+const wishes = JSON.parse(
+  localStorage.getItem("risita-deseos") || "{}"
+);
 
 const prompts = [
-  "¿Qué deseo quieres pedir para ti?", "¿Qué sueño te gustaría acercar a tu vida?",
-  "¿Qué quieres que nunca falte en tus días?", "¿Qué aventura te gustaría vivir?",
-  "¿Qué deseas para tu tranquilidad?", "¿Qué te gustaría aprender o descubrir?",
-  "¿Qué alegría quieres regalarte?", "¿Qué te gustaría dejar atrás?",
-  "¿Qué deseo tienes para alguien que quieres?", "¿Qué te gustaría que viviéramos juntos?",
-  "¿Qué esperas encontrar en este nuevo año?", "¿Cuál es ese deseo que guardas en tu corazón?"
+  "¿Qué sueño quieres cumplir este año?",
+  "¿Qué te gustaría regalarte a ti misma?",
+  "¿Qué lugar sueñas con conocer?",
+  "¿Qué te hace verdaderamente feliz?",
+  "¿Qué quieres dejar atrás?",
+  "¿Qué aventura te gustaría vivir?",
+  "¿Qué deseas para tu familia?",
+  "¿Qué meta quieres alcanzar?",
+  "¿Qué recuerdo bonito quieres crear?",
+  "¿Qué te gustaría aprender?",
+  "¿Qué deseo guardas en tu corazón?",
+  "¿Cómo imaginas tu año perfecto?"
 ];
-function note(message){ document.querySelector("#progress-note").textContent = message; }
-function render(){
-  grid.innerHTML = "";
-  for(let n=1;n<=12;n++){
-    const done = wishes.has(n);
+
+function saveWishes() {
+  localStorage.setItem(
+    "risita-deseos",
+    JSON.stringify(wishes)
+  );
+}
+
+function createGrapes() {
+  grapeGrid.innerHTML = "";
+
+  for (let i = 1; i <= 12; i++) {
     const button = document.createElement("button");
-    button.className = `grape-button${done ? " done" : ""}`;
+
+    button.className = "grape-button";
     button.type = "button";
-    button.setAttribute("aria-label", done ? `Uva ${n}, deseo guardado` : `Abrir uva ${n}`);
-    button.innerHTML = `<span class="single-grape-wrap"><span class="single-grape-leaf"></span><span class="single-grape"></span><span class="grape-number">${n}</span></span><span class="grape-label">${done ? "Deseo guardado ♡" : "Toca para pedir"}</span>`;
-    if(!done) button.addEventListener("click",()=>openWish(n));
-    grid.append(button);
+
+    if (wishes[i]) button.classList.add("done");
+
+    button.innerHTML = `
+      <span class="single-grape-wrap">
+        <span class="single-grape"></span>
+        <span class="single-grape-leaf"></span>
+        <span class="grape-number">${i}</span>
+      </span>
+      <span class="grape-label">
+        ${wishes[i] ? "Deseo guardado ♡" : "Deseo " + i}
+      </span>
+    `;
+
+    button.addEventListener("click", () => openGrape(i));
+
+    grapeGrid.appendChild(button);
   }
-  const done = wishes.size;
-  document.querySelector("#progress-label").textContent = `${done} de 12`;
-  document.querySelector("#progress-fill").style.width = `${done/12*100}%`;
-  note(done===12 ? "¡Los doce deseos ya están guardados! 💚" : `${12-done} ${12-done===1?"uva por descubrir":"uvas por descubrir"}.`);
+
+  updateProgress();
 }
-function openWish(n){
-  currentNumber=n; document.querySelector("#modal-number").textContent=n;
-  document.querySelector("#modal-title").textContent=prompts[n-1];
-  input.value=""; count.textContent="0/500"; saveButton.disabled=false;
-  modal.classList.remove("hidden"); input.focus();
+
+function openGrape(number) {
+  selectedGrape = number;
+
+  document.getElementById("modal-number").textContent = number;
+
+  wishInput.value = wishes[number] || "";
+
+  document.getElementById("modal-title").textContent =
+    wishes[number]
+      ? "Tu deseo especial 💚"
+      : prompts[number - 1];
+
+  document.getElementById("save-wish").textContent =
+    wishes[number]
+      ? "Deseo guardado ♡"
+      : "Guardar mi deseo ♡";
+
+  document.getElementById("char-count").textContent =
+    wishInput.value.length + "/500";
+
+  wishModal.classList.remove("hidden");
 }
-function closeWish(){modal.classList.add("hidden");currentNumber=null;}
-function closeList(){document.querySelector("#list-modal").classList.add("hidden");}
-document.querySelector("#close-modal").addEventListener("click",closeWish);
-modal.querySelector("[data-close]").addEventListener("click",closeWish);
-document.querySelector("#close-list").addEventListener("click",closeList);
-document.querySelector("#list-modal [data-close-list]").addEventListener("click",closeList);
-document.querySelector("#finish-button").addEventListener("click",()=>document.querySelector("#final-modal").classList.add("hidden"));
-input.addEventListener("input",()=>count.textContent=`${input.value.length}/500`);
-async function loadWishes(){
-  const snap=await getDocs(collection(db,"participants",uid,"wishes"));
-  wishes=new Map(snap.docs.map(d=>[Number(d.id),d.data().text||""]));
-  render();
-}
-document.querySelector("#view-wishes").addEventListener("click",()=>{
-  const list=document.querySelector("#wishes-list"); list.innerHTML="";
-  if(!wishes.size){const p=document.createElement("p");p.className="empty-wishes";p.textContent="Todavía no has guardado deseos. Elige una uva y escribe el primero. 💚";list.append(p);}
-  else [...wishes.entries()].sort((a,b)=>a[0]-b[0]).forEach(([n,text])=>{
-    const item=document.createElement("article");item.className="wish-entry";
-    const title=document.createElement("strong");title.textContent=`UVA ${n} · DESEO GUARDADO`;
-    const body=document.createElement("p");body.textContent=text;item.append(title,body);list.append(item);
-  });
-  document.querySelector("#list-modal").classList.remove("hidden");
+
+document.getElementById("save-wish").addEventListener("click", () => {
+  const value = wishInput.value.trim();
+
+  if (!value) {
+    alert("Primero escribe tu deseo, preciosa. 💚");
+    return;
+  }
+
+  if (wishes[selectedGrape]) return;
+
+  wishes[selectedGrape] = value;
+
+  saveWishes();
+
+  wishModal.classList.add("hidden");
+
+  createGrapes();
+
+  if (Object.keys(wishes).length === 12) {
+    document.getElementById("final-modal").classList.remove("hidden");
+  }
 });
-saveButton.addEventListener("click",async()=>{
-  const value=input.value.trim(); if(!value||!currentNumber||!uid)return;
-  saveButton.disabled=true;saveButton.textContent="Guardando con cariño...";
-  try{
-    const n=currentNumber;const ref=doc(db,"participants",uid,"wishes",String(n));
-    await runTransaction(db,async tx=>{
-      const existing=await tx.get(ref);if(existing.exists())throw new Error("Este deseo ya está guardado.");
-      tx.set(ref,{number:n,text:value,createdAt:serverTimestamp()});
+
+wishInput.addEventListener("input", () => {
+  document.getElementById("char-count").textContent =
+    wishInput.value.length + "/500";
+});
+
+function updateProgress() {
+  const count = Object.keys(wishes).length;
+
+  progressLabel.textContent = `${count} de 12`;
+  progressFill.style.width = `${count / 12 * 100}%`;
+
+  progressNote.textContent =
+    count === 12
+      ? "¡Los doce deseos están guardados! 💚"
+      : `Ya has descubierto ${count} de 12 deseos.`;
+}
+
+document.getElementById("view-wishes").addEventListener("click", () => {
+  const container = document.getElementById("wishes-list");
+
+  container.innerHTML = "";
+
+  const entries = Object.entries(wishes);
+
+  if (!entries.length) {
+    container.innerHTML =
+      '<p class="empty-wishes">Todavía no hay deseos guardados. ¡Elige tu primera uva! 🍇</p>';
+  } else {
+    entries.forEach(([number, wish]) => {
+      const entry = document.createElement("article");
+      entry.className = "wish-entry";
+
+      const heading = document.createElement("strong");
+      heading.textContent = `Uva número ${number} 💚`;
+
+      const paragraph = document.createElement("p");
+      paragraph.textContent = wish;
+
+      entry.append(heading, paragraph);
+      container.appendChild(entry);
     });
-    wishes.set(n,value);closeWish();render();
-    if(wishes.size===12)setTimeout(()=>document.querySelector("#final-modal").classList.remove("hidden"),650);
-  }catch(error){
-    console.error(error);alert("No se pudo guardar el deseo. Comprueba tu conexión e inténtalo de nuevo.");
-    saveButton.disabled=false;
-  }finally{saveButton.textContent="Guardar mi deseo ♡";}
+  }
+
+  listModal.classList.remove("hidden");
 });
-render();
-try{
-  const credential=await signInAnonymously(auth);uid=credential.user.uid;await loadWishes();
-}catch(error){
-  console.error(error);note("Las uvas se ven preciosas, pero falta conectar Firebase para guardar los deseos.");
+
+document.getElementById("close-modal").onclick = () =>
+  wishModal.classList.add("hidden");
+
+document.getElementById("close-list").onclick = () =>
+  listModal.classList.add("hidden");
+
+document.querySelectorAll("[data-close]").forEach(element => {
+  element.addEventListener("click", () =>
+    wishModal.classList.add("hidden")
+  );
+});
+
+document.querySelectorAll("[data-close-list]").forEach(element => {
+  element.addEventListener("click", () =>
+    listModal.classList.add("hidden")
+  );
+});
+
+document.getElementById("finish-button").onclick = () =>
+  document.getElementById("final-modal").classList.add("hidden");
+
+// Descripción romántica de ella al tocar su retrato.
+const portrait = document.querySelector(".portrait-wrap");
+
+portrait.style.cursor = "pointer";
+portrait.setAttribute("role", "button");
+portrait.setAttribute("tabindex", "0");
+
+function showPortraitMessage() {
+  const modal = document.createElement("div");
+
+  modal.className = "modal";
+  modal.innerHTML = `
+    <div class="modal-backdrop"></div>
+    <section class="modal-card">
+      <button class="close-button" aria-label="Cerrar">×</button>
+      <div class="modal-decoration">🌷</div>
+      <p class="eyebrow">LO QUE MIS OJOS VEN EN TI</p>
+      <h2>Mi risita hermosa</h2>
+      <p class="modal-copy" style="font-size:15px;line-height:1.9">
+        Si pudiera explicarte lo que veo cuando te miro,
+        empezaría por tu sonrisa, esa que tiene la capacidad
+        de alegrarme incluso los días más difíciles.
+        <br><br>
+        Veo a una mujer hermosa, especial, dulce y llena
+        de luz. Alguien que merece que la vida le regale
+        cosas tan bonitas como las que lleva en su corazón.
+        <br><br>
+        Y si hay algo que quiero que nunca olvides,
+        es que para mí no eres una persona más:
+        eres mi risita hermosa. 💚
+        <br><br>
+        Con amor, Joel. ♡
+      </p>
+    </section>
+  `;
+
+  document.body.appendChild(modal);
+
+  modal.querySelector(".close-button").onclick = () => modal.remove();
+
+  modal.querySelector(".modal-backdrop").onclick = () => modal.remove();
 }
+
+portrait.addEventListener("click", showPortraitMessage);
+
+portrait.addEventListener("keydown", event => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    showPortraitMessage();
+  }
+});
+
+createGrapes();
