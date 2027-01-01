@@ -8,7 +8,7 @@ service cloud.firestore {
     }
 
     match /participants/{uid}/wishes/{wishId} {
-      // Lizyn guarda cada uva una sola vez desde su sesión anónima.
+      // Mi risita hermosa guarda cada uva una sola vez desde su sesión anónima.
       allow create: if request.auth != null
         && request.auth.uid == uid
         && request.auth.token.firebase.sign_in_provider == 'anonymous'
