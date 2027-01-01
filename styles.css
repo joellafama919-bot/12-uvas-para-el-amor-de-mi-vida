@@ -45,3 +45,82 @@ button,textarea{font:inherit}.floating-leaves span{position:fixed;z-index:0;poin
 .grape-button.done .grape-number:after{content:"♡";font-size:20px}
 .grape-button.done .grape-label{color:#a87983}
 @media(max-width:520px){.grape-grid{gap:14px 5px;padding:14px 5px}.grape-button{min-height:103px}.single-grape-wrap{width:62px;height:69px}.portrait-wrap{width:min(88%,330px)}}
+/* ==================================
+   UVAS MORDIDAS - REGALO PARA LIZYN
+================================== */
+
+.grape-button.done .single-grape {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 25%,
+    86% 33%,
+    100% 43%,
+    85% 53%,
+    100% 65%,
+    88% 76%,
+    100% 86%,
+    100% 100%,
+    0 100%
+  );
+
+  animation: grape-bite 0.65s ease both;
+
+  background:
+    radial-gradient(
+      circle at 30% 22%,
+      #faffdf 0 5%,
+      #d8f0ad 14%,
+      #a7d578 43%,
+      #79b452 72%,
+      #568d42 100%
+    );
+}
+
+@keyframes grape-bite {
+  0% {
+    transform: scale(1);
+  }
+
+  45% {
+    transform: scale(1.12) rotate(-7deg);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Corazoncito de deseo cumplido */
+.grape-button.done .grape-label {
+  color: #b67e88;
+  font-weight: 700;
+}
+
+/* Brillo suave */
+.grape-button.done .single-grape-wrap {
+  filter: drop-shadow(0 5px 10px #9abd7955);
+}
+
+/* Movimiento natural de las uvas */
+.grape-button:not(.done) .single-grape-wrap {
+  animation: grape-float 3s ease-in-out infinite;
+}
+
+@keyframes grape-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+/* Respetar usuarios que prefieren menos movimiento */
+@media (prefers-reduced-motion: reduce) {
+  .grape-button .single-grape-wrap,
+  .grape-button .single-grape {
+    animation: none !important;
+  }
+}
